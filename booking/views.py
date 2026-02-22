@@ -7,13 +7,22 @@ from rest_framework import status
 from .pagination import StandardResultsSetPagination
 from .serializers import *
 from .services.booking_service import *
-from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.permissions import (
+    AllowAny,
+    IsAuthenticated,
+    IsAuthenticatedOrReadOnly,
+)
 
 
 class HotelViewSet(ModelViewSet):
     queryset = Hotel.objects.all()
     serializer_class = HotelSerializer
+    pagination_class = StandardResultsSetPagination
     permission_classes = []
+    filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
+    filterset_fields = ["name", "rating"]
+    search_fields = ["name", "description", "address"]
+    ordering_fields = ["rating"]
 
 
 class RoomViewSet(ModelViewSet):
@@ -30,13 +39,23 @@ class RoomViewSet(ModelViewSet):
 class CustomerViewSet(ModelViewSet):
     queryset = Customer.objects.all()
     serializer_class = CustomerSerializer
+    pagination_class = StandardResultsSetPagination
     permission_classes = []
+    filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
+    filterset_fields = ["last_name", "email"]
+    search_fields = ["last_name", "phone", "email"]
+    ordering_fields = ["last_name"]
 
 
 class BookingViewSet(ModelViewSet):
     queryset = Booking.objects.select_related("room", "customer")
     serializer_class = BookingSerializer
-    permission_classes = [IsAuthenticated]
+    pagination_class = StandardResultsSetPagination
+    permission_classes = [IsAuthenticatedOrReadOnly]  # IsAuthenticatedOrReadOnly
+    filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
+    filterset_fields = ["customer", "status"]
+    search_fields = ["customer"]
+    ordering_fields = ["check_in_date", "status"]
 
     @action(detail=True, methods=["post"])
     def cancel(self, request, pk=None):
@@ -54,6 +73,7 @@ class BookingViewSet(ModelViewSet):
 class PaymentViewSet(ModelViewSet):
     queryset = Payment.objects.select_related("booking")
     serializer_class = PaymentSerializer
+    pagination_class = StandardResultsSetPagination
     permission_classes = []
 
     @action(detail=True, methods=["post"])
